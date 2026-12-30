@@ -145,7 +145,7 @@ export default {async fetch(request,env){
  const asset=assets[url.pathname==='/'?'/index.html':url.pathname]
  if(!asset||!['GET','HEAD'].includes(request.method))return new Response('Not found',{status:404})
  const [type,content]=asset
- return new Response(request.method==='HEAD'?null:bytes(content),{headers:{...headers,'Content-Type':type,'Cache-Control':type.startsWith('image/')?'private,max-age=86400':'private,no-cache','Content-Security-Policy':"default-src 'self'; img-src 'self' https://api.maptiler.com https://wmts.geo.admin.ch https://tiles.maps.eox.at https://s3.amazonaws.com; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'"}})
+ return new Response(request.method==='HEAD'?null:bytes(content),{headers:{...headers,'Content-Type':type,'Cache-Control':type.startsWith('image/')?'private,max-age=86400':'private,no-cache','Content-Security-Policy':"default-src 'self'; connect-src 'self' https://tiles.openfreemap.org; img-src 'self' https://api.maptiler.com https://wmts.geo.admin.ch https://tiles.maps.eox.at https://s3.amazonaws.com; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'"}})
 }}
 
 const garminOrigin='https://personal.connectapi.garmin.com'

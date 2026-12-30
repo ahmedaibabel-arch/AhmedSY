@@ -1,6 +1,6 @@
 import {image,photoURL} from './photo.js'
 import {decodeFit} from './fit.js'
-import {route,parse,sample,clamp,fromStrava} from './track.js'
+import {route,parse,sample,citySample,clamp,fromStrava} from './track.js'
 import {world,engine,maps} from './map.js'
 import {Output,BufferTarget,Mp4OutputFormat,CanvasSource,canEncodeVideo} from 'mediabunny'
 const $=id=>document.getElementById(id)
@@ -10,7 +10,8 @@ document.querySelectorAll('[data-icon]').forEach(el=>el.insertAdjacentHTML('afte
 const screen=$('view'),sheet=$('sheet'),box=$('box'),lime='#dbff57'
 let mapKey="",mapReady=mapSettings("read").then(v=>{mapKey=v.key||""}).catch(()=>{}),fullHD=true,renderer,raw,r,model,t=0,playing=false,last,mode=0,units=0,trim=0,speed=0,aspect=0,zoom=1,yaw=0,pitch=0,busy=false,toastTimer,videoUrl,abort=false,version=0
 const levels=['Low','Mid','High']
-let altitude=0
+let altitude=0,relief=true
+try{relief=localStorage.getItem('ahmedsy-relief')!=='off'}catch{}
 try{const value=localStorage.getItem('ahmedsy-height');if(['0','1','2'].includes(value))altitude=Number(value)}catch{}
 const speeds=[1,1.5,2,.5],duration=()=>30/speeds[speed],unit=()=>units?1609.344:1000,mi=()=>units?'mi':'km'
 const fmt=s=>{s=Math.round(s);return !isFinite(s)?'—':(s>=3600?Math.floor(s/3600)+':':'')+String(Math.floor(s/60)%60).padStart(s>=3600?2:1,'0')+':'+String(s%60).padStart(2,'0')}
@@ -19,8 +20,11 @@ function metrics(){
  ;['distance','time','pace','gain'].forEach((k,i)=>$(k).innerHTML=vals[i][0]+'<i>'+vals[i][1]+'</i>')
  $('title').textContent=raw.title;$('source').textContent=raw.demo?'Sample run':trim?'Trimmed run':raw.garmin?'Garmin Connect':raw.strava?'Powered by Strava':'Run'
  const active=!r.demo&&model.hd
+ model.relief=relief
+ const raised=mode===3&&relief&&model.buildings
  $('mtLogo').hidden=!active
  $('credits').textContent=[active?'© MapTiler':null,model.hasMap?(r.demo?'© swisstopo':active?'EOX':'EOxCloudless 2016'):null,model.hasDEM?(active?'© Mapzen':'Terrain © Mapzen'):null].filter(Boolean).join(' · ')||'Route only'
+ if(raised)$('credits').textContent=(active?'© MapTiler · ':r.demo?'© swisstopo · ':'')+'OpenFreeMap · © OpenMapTiles · © OpenStreetMap'
  $('timeLabel').textContent=raw.garmin&&!trim&&raw.timeLabel?raw.timeLabel:raw.strava&&!trim?'Moving time':'Time'
  $('speed').textContent=speeds[speed]+'×';$('total').textContent=fmt(duration())
 }
@@ -80,9 +84,12 @@ function paint(canvas,f,save=false,finish=0){
   trailStart=Math.max(0,Math.floor((f-Math.min(2400,reach*2)/r.d)*model.count))
   trailEnd=Math.min(model.count,Math.ceil((f+Math.min(4400,reach*4)/r.d)*model.count))
  }
+ c.globalAlpha=1-model.street
+ if(model.street<1){
  line(trailStart,trailEnd,'#06181796',8,'#001321')
  if(anim)line(end,trailEnd,'#ffffffc9',3.4)
  line(trailStart,anim?end:trailEnd,lime,5.2,'#cdff5290')
+ }
  c.shadowBlur=0
  let seen=[pts[end],pts[0]]
  let step=unit()*Math.max(1,Math.ceil(r.distance/unit()/8))
@@ -92,6 +99,7 @@ function paint(canvas,f,save=false,finish=0){
   seen.push([x,y]);dot(c,x,y,12*k,'#101d24',anim&&i>end?'#ffffffbc':lime,1.5*k)
   c.font='800 '+(12*k)+'px Manrope';c.textAlign='center';c.textBaseline='middle';c.fillStyle='#fff';c.fillText(Math.round(d/unit()),x,y,20*k)
  }
+ c.globalAlpha=1
  let [x,y]=pts[end]
  if(!pts[end][2]){
   dot(c,x,y,20*k,'#dbff573b','#dbff5777',1*k);c.shadowColor='#08181b';c.shadowBlur=7*k;dot(c,x,y,10*k,lime,'white',3.5*k)
@@ -119,11 +127,12 @@ function hud(c,w,h,f,finish){
  c.fillStyle=lime;c.fillRect(margin,h-68*s,(w-2*margin)*f,5*s)
  c.fillStyle='white';c.font='600 '+16*s+'px Manrope'
  if(model.hd&&!r.demo){
-  c.fillText('© MapTiler  ·  maptiler.com/copyright',margin,h-43*s,w-2*margin)
+  if(!model.buildings||!relief||mode!==3)c.fillText('© MapTiler  ·  maptiler.com/copyright',margin,h-43*s,w-2*margin)
   const logo=$('mtImage')
   if(logo.naturalWidth)c.drawImage(logo,w-margin-95*s,h-56*s,95*s,28*s)
  }
- c.fillText((model.hasMap?(r.demo?'© swisstopo':'EOxCloudless · modified Sentinel data 2016 · CC BY 4.0'):'')+(model.hasDEM?'  Terrain © Mapzen':''),margin,h-22*s,w-2*margin-(model.hd&&!r.demo?110*s:0))
+ if(mode===3&&model.buildings&&relief)c.fillText('OpenFreeMap · © OpenMapTiles · © OpenStreetMap contributors',margin,h-43*s,w-2*margin-(model.hd&&!r.demo?110*s:0))
+ c.fillText((model.hd&&!r.demo?'© MapTiler · ':'')+(model.hasMap?(r.demo?'© swisstopo':'EOxCloudless · modified Sentinel data 2016 · CC BY 4.0'):'')+(model.hasDEM?'  Terrain © Mapzen':''),margin,h-22*s,w-2*margin-(model.hd&&!r.demo?110*s:0))
  c.restore()
 }
 function profile(){
@@ -200,12 +209,12 @@ $('file').onchange=async()=>{
 }
 $('import').onclick=()=>{if(!busy)garminLinked?garminRuns():importMenu()}
 function importMenu(){
- modal('Import run','<button class="primary" id="garmin">My Garmin runs</button><button id="sync">My Strava runs</button><div class="separator">Or import a file</div><button id="pick">Choose FIT, GPX or TCX</button><small>Files are read on this device. Map requests tell EOX, AWS and your connected imagery provider the surrounding area.</small>'+(raw&&!raw.demo?'<button id="sample">Open sample run</button>':''))
+ modal('Import run','<button class="primary" id="garmin">My Garmin runs</button><button id="sync">My Strava runs</button><div class="separator">Or import a file</div><button id="pick">Choose FIT, GPX or TCX</button><small>Files are read on this device. Map requests tell OpenFreeMap, EOX, AWS and your connected imagery provider the surrounding area.</small>'+(raw&&!raw.demo?'<button id="sample">Open sample run</button>':''))
  $('garmin').onclick=()=>garminHome();$('sync').onclick=()=>stravaHome();$('pick').onclick=pick
  if($('sample'))$('sample').onclick=()=>{sheet.close();load(sample())}
 }
 $('help').onclick=()=>modal('Using AhmedSY','<h3>Keep it on your iPhone</h3><p>Open this page in Safari. Tap Share, then Add to Home Screen. Turn on Open as Web App if shown and tap Add.</p><h3>Replay a run</h3><p>Tap Play or scrub the elevation profile. Drag the map to rotate it and pinch to zoom. The compass resets the view. Choose Camera → Drone, then Low, Mid or High. Pinch to fine-tune the distance. The same framing is used for export. Connect MapTiler there for detailed satellite imagery and select 60 seconds for gentler turns.</p><h3>Save a clip</h3><p>Choose Export video. Keep the app open, then share the MP4 or save it to Photos.</p><small>Garmin uses the watch timer and reported distance. Strava uses moving time. Files and trimmed runs use GPS distance and elapsed time. The finish screen shows average heart rate when recorded. Separate segments are joined. The sample is an illustrative run.</small>')
-$('credits').onclick=()=>modal('Map data','<p>Optional satellite imagery © <a href="https://www.maptiler.com/copyright/" target="_blank">MapTiler</a>. Map requests reveal the surrounding area. Detail varies by location. The sample route follows <a href="https://www.openstreetmap.org/copyright" target="_blank">© OpenStreetMap contributors</a> paths under the ODbL.</p><p>Sample aerial photography © <a href="https://www.swisstopo.admin.ch/" target="_blank">swisstopo</a>.</p><p><a href="https://cloudless.eox.at/" target="_blank">EOxCloudless</a> by EOX IT Services GmbH contains modified Copernicus Sentinel data 2016, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank">CC BY 4.0</a>. Imagery is color adjusted and draped over terrain.</p><p>Elevation from Mapzen <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank">Terrain Tiles and contributors</a>, including EU-DEM and USGS. Relief is exaggerated for visibility.</p><a href="licenses.txt" target="_blank">Software licenses</a>')
+$('credits').onclick=()=>modal('Map data','<p>3D footprints via <a href="https://openfreemap.org/" target="_blank">OpenFreeMap</a>, © <a href="https://openmaptiles.org/" target="_blank">OpenMapTiles</a> and © <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap contributors</a>. Heights may be estimated. Roof shapes and walls are modeled. Roof imagery comes from the aerial layer.</p><p>Optional satellite imagery © <a href="https://www.maptiler.com/copyright/" target="_blank">MapTiler</a>. Map requests reveal the surrounding area. Detail varies by location. The sample route follows <a href="https://www.openstreetmap.org/copyright" target="_blank">© OpenStreetMap contributors</a> paths under the ODbL.</p><p>Sample aerial photography © <a href="https://www.swisstopo.admin.ch/" target="_blank">swisstopo</a>.</p><p><a href="https://cloudless.eox.at/" target="_blank">EOxCloudless</a> by EOX IT Services GmbH contains modified Copernicus Sentinel data 2016, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank">CC BY 4.0</a>. Imagery is color adjusted and draped over terrain.</p><p>Elevation from Mapzen <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank">Terrain Tiles and contributors</a>, including EU-DEM and USGS. Terrain follows the elevation grid.</p><a href="licenses.txt" target="_blank">Software licenses</a>')
 function group(title,id,labels,sel){
  return '<div><label>'+title+'</label><div class="group" id="'+id+'">'+labels.map((v,i)=>'<button class="'+(sel===i?'chosen':'')+'" aria-pressed="'+(i===sel)+'">'+v+'</button>').join('')+'</div></div>'
 }
@@ -253,14 +262,21 @@ $('cam').onclick=async()=>{
  if(!model||busy)return
  await mapReady
  const explain=['Follow your progress from above.','Circle the whole route.','See the route from straight above.','Pinch to fly closer. The camera rises over hills.']
- modal('Camera',group('View','modes',cameras,mode)+group('Drone height','altitude',levels,altitude)+'<p id="description"></p><small id="coverage"></small><button id="mapSetup"></button><button id="watch" class="primary">Play from start</button>')
+ modal('Camera',group('View','modes',cameras,mode)+group('Drone height','altitude',levels,altitude)+group('Buildings','relief',['3D relief','Flat'],relief?0:1)+'<p id="description"></p><small id="coverage"></small><button id="mapSetup"></button><button id="watch" class="primary">Play from start</button>'+(raw.demo?'<button class="quiet" id="switchSample">'+(raw.demo==='city'?'Try St. Moritz loop':'Try Zürich city run')+'</button>':''))
  $('coverage').textContent=raw.demo?'Swiss aerial photography on this sample. '+(mapKey?'MapTiler is connected for your runs.':'Connect MapTiler for detailed imagery on your own runs.'):model.hd?'MapTiler satellite and aerial photography. Detail varies by location.':(mapKey?'MapTiler unavailable. ':'')+(model.hasMap?'Standard satellite imagery can look soft at close range.':'Satellite imagery unavailable. Showing terrain.')
  $('mapSetup').textContent=mapKey?'Manage MapTiler':'Connect MapTiler'
  $('mapSetup').onclick=mapSetup
  const update=()=>{
   $('altitude').parentElement.hidden=mode!==3
-  $('description').textContent=explain[mode];draw()
+  $('relief').parentElement.hidden=mode!==3
+  if(!model.buildings){
+   $('relief').firstElementChild.disabled=true
+   Array.from($('relief').children).forEach((b,i)=>{b.classList.toggle('chosen',i===1);b.setAttribute('aria-pressed',i===1)})
+  }
+  $('description').textContent=mode===3?(!model.buildings?'No building data available. Showing terrain only.':relief?model.buildings.toLocaleString()+' mapped building shapes. Walls are modeled and heights may be estimated.'+(model.partial?' Partial coverage.':''):explain[mode]):explain[mode]
+  metrics();draw()
  }
+ bind('relief',i=>{relief=i===0;try{localStorage.setItem('ahmedsy-relief',relief?'on':'off')}catch{}update()})
  bind('altitude',i=>{
   altitude=i;zoom=1;pitch=0
   try{localStorage.setItem('ahmedsy-height',String(i))}catch{}
@@ -268,6 +284,11 @@ $('cam').onclick=async()=>{
  })
  bind('modes',i=>{mode=i;zoom=1;yaw=pitch=0;update()})
  update()
+ if($('switchSample'))$('switchSample').onclick=async()=>{
+  const next=raw.demo==='city'?sample():citySample()
+  sheet.close();mode=3;await load(next)
+  if(raw===next&&!sheet.open)toggle()
+ }
  $('watch').onclick=()=>{sheet.close();t=0;toggle()}
 }
 $('settings').onclick=()=>{

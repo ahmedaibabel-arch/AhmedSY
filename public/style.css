@@ -130,3 +130,6 @@ button:disabled{opacity:.6;cursor:default}
 @media(max-width:850px){#attribution{justify-content:center}}
 @media(max-height:710px){#attribution{margin-top:3px}}
 @media(max-height:730px){#box:has(#altitude){gap:12px;padding:18px}}
+#box:has(#relief){gap:12px;padding:21px}
+#box:has(#relief) #description{font-size:.9rem}
+@media(max-height:740px){#box:has(#relief){gap:9px;padding:16px}#box:has(#relief) button{height:40px}#box:has(#relief) .group{margin-top:4px}}

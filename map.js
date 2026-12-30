@@ -1,3 +1,4 @@
+import {buildings,districts,streetTrail} from './buildings.js'
 import {overview,closeups,image,layer} from './photo.js'
 import * as T from 'three'
 import {mix,clamp} from './track.js'
@@ -17,6 +18,14 @@ async function tiles(r,z,dem){
  return layer(r,can,z,x,y)
 }
 export async function maps(r,key){
+ const [imagery,blocks]=await Promise.all([photos(r,key),districts(r).catch(()=>[])])
+ return [...imagery,blocks]
+}
+async function photos(r,key){
+ if(r.demo==='city'){
+  const [photo,dem]=await Promise.all([overview(r,'').catch(()=>null),tiles(r,13,true).catch(()=>null)])
+  return [photo,null,dem,!!photo]
+ }
  if(r.demo){
   let [base,detail,height]=await Promise.all(['valley.jpg','lake.jpg','relief.png'].map(image))
   return [layer(r,base,14,8637,5793),layer(r,detail,16,34556,23183),layer(r,height,13,4318,2896),true]
@@ -94,7 +103,7 @@ export function world(r,layers,renderer,key){
  const [base,detail,dem,hd]=layers
  let sample=sampler(dem)
  let mid=0;for(let i=0;i<40;i++){let p=r.at(i/40);mid+=sample(p.X,p.Z)/40}
- const stretch=r.demo?1.6:1.35
+ const stretch=1
  const elevation=(x,z)=>clamp((sample(x,z)-mid)*stretch,-r.span*.48,r.span*.58)
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(34,1,r.span*.005,r.span*20)
  const geo=new T.PlaneGeometry(r.span*10,r.span*10,320,320);geo.rotateX(-Math.PI/2)
@@ -127,8 +136,11 @@ export function world(r,layers,renderer,key){
  Object.assign(u,{photo:{value:0},haze:{value:r.span},nearby:{value:local?.tex||bg},localArea:{value:local?.rect||area}})
  const mat=new T.ShaderMaterial({uniforms:u,vertexShader:vshader,fragmentShader:fshader,side:T.DoubleSide})
  scene.add(new T.Mesh(geo,mat))
+ let blocks=null
+ try{if(base)blocks=buildings(r,layers[4],height,scene,u)}catch{console.warn('Building layer unavailable')}
  let count=clamp(Math.ceil(Math.max(550*r.d/r.span,r.d/2)),900,13000)
  let path=Array.from({length:count+1},(_,i)=>{let p=r.at(i/count);return new T.Vector3(p.X,height(p.X,p.Z)+.22,p.Z)})
+ const trail=blocks?.count?streetTrail(path,scene,r.d):null
  let vec=new T.Vector3(),target=new T.Vector3()
  // Average tangents across a moving window, unwrapping north and hairpins.
  const steps=clamp(Math.ceil(r.d/3),240,10000),headings=[]
@@ -151,7 +163,7 @@ export function world(r,layers,renderer,key){
   return mix(values[i],values[i+1],f*steps-i)
  }
 
- return {path,count,cam,height,hd,drone:0,hasMap:!!base,hasDEM:!!dem,
+ return {path,count,cam,height,hd,drone:0,relief:true,buildings:blocks?.count||0,partial:blocks?.partial,hasMap:!!base,hasDEM:!!dem,
   async prepare(f,mode,level){if(mode===3&&local&&f>.035&&f<.965)await local.update(r.at(f),level===0)},
   render(w,h,f,mode,zoom,yaw,pitch,anim,seconds,level,redraw){
    if(renderer.domElement.width!==w||renderer.domElement.height!==h)renderer.setSize(w,h,false)
@@ -224,6 +236,11 @@ export function world(r,layers,renderer,key){
     if(job)job.then(redraw)
    }
    u.photo.value=local&&local.rect.z>1?ease((drone-.3)/.6):0
+   const lift=mode===3&&this.relief?ease((drone-.48)/.37):0
+   blocks?.update(target,lift)
+   this.street=trail?ease((lift-.18)/.8):0
+   trail?.update(w,h,f,distance,this.street)
+   u.haze.value=mix(u.haze.value,Math.max(425,distance*1.95),lift)
    u.distanceToFocus.value=distance;renderer.render(scene,cam)
    return angle
   },
@@ -231,7 +248,7 @@ export function world(r,layers,renderer,key){
    vec.copy(path[i]).project(cam)
    return [(vec.x+1)*w/2,(1-vec.y)*h/2,vec.z>1||vec.z< -1]
   },
-  dispose(){local?.dispose();mat.dispose();geo.dispose();bg.dispose();if(bg!==fg)fg.dispose()}
+  dispose(){trail?.dispose();blocks?.dispose();local?.dispose();mat.dispose();geo.dispose();bg.dispose();if(bg!==fg)fg.dispose()}
  }
 }
 export function engine(){let renderer=new T.WebGLRenderer({antialias:true,alpha:false});renderer.setClearColor(0x93bdce);return renderer}

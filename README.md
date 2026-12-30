@@ -1,6 +1,6 @@
 # AhmedSY
 
-AhmedSY turns a Garmin or Strava run, or a FIT, GPX or TCX recording, into a silent 3D route video. It is an independent web app. The St. Moritz example uses an illustrative track and times over real Swiss aerial photographs. Imported runs use satellite photography over a 3D terrain model. Buildings are visible in the photography where the resolution allows. No building models or synthetic people are overlaid.
+AhmedSY turns a Garmin or Strava run, or a FIT, GPX or TCX recording, into a silent 3D route video. It is an independent web app. The Zürich and St. Moritz samples use illustrative tracks and times over real Swiss aerial photographs. Imported runs use satellite photography over a 3D terrain model. The Drone camera combines aerial photographs with 3D buildings along the route.
 
 ## Quick start
 
@@ -29,6 +29,12 @@ Open the hosted app in Safari with the owner account. From Share, select Add to 
 
 Open the camera menu and choose **Drone → Low, Mid or High → Play from start**. Low is the default and follows roughly 55 m above the route marker on flat terrain with detailed imagery. The camera lifts over hills. The app remembers your height on this device. Pinch to fine-tune the framing. The selected height also applies to exported clips. Low requests finer tiles and can use more of your map allowance. The camera descends behind the moving route marker, follows the direction of travel and pulls out for the finish. Select **60 s** for gentler turns. The compass resets the camera.
 
+### 3D buildings
+
+Choose **Camera → Drone → Low → 3D relief**. When the camera descends, mapped footprints rise from the terrain. Aerial imagery covers the roofs. The app renders walls, window details and some pitched roofs, and keeps the route line behind buildings. Choose **Flat** to compare. The same choice applies to video export. On the sample screen, tap **Try Zürich city run** to see the effect in a dense neighborhood.
+
+OpenStreetMap coverage varies. Heights come from mapped heights or floor counts where available. Missing or default heights are estimated from footprint size. Façades and roof shapes are illustrative. On slopes or where imagery dates and building outlines differ, there can be alignment errors. The app limits detailed geometry to the route corridor to manage memory. If building tiles fail, the map retains the available terrain and photography.
+
 ## Connect MapTiler
 
 Select **Camera → Connect MapTiler → Open MapTiler keys**. Create a browser API key restricted to the domain displayed in AhmedSY. Paste it in AhmedSY and select Connect MapTiler. The app tests a satellite tile and saves the key encrypted for your signed-in account. The signed-in browser receives the domain-restricted key to load images directly. Keep provider credentials, tokens and private recordings out of Git. To remove it, choose **Camera → Manage MapTiler → Disconnect MapTiler**. Revoke the key on MapTiler to disable it elsewhere.
@@ -51,9 +57,9 @@ On subsequent visits, choose My Strava runs. Refresh checks for new activities. 
 
 ## Privacy and accuracy
 
-GPS files are read in memory. Reimport after reloading. The server keeps encrypted API credentials and tokens for the signed-in user. It forwards Strava activity data on demand without saving tracks. Full Strava runs use reported distance, moving time and average heart rate if available. The replay and MP4 finish with pace, distance, time and average heart rate. Files and trimmed runs use recorded GPS samples and an average of available heart rate readings. Map requests disclose the approximate area and IP address to EOX, AWS, swisstopo for the sample and MapTiler when connected. The video shows route locations and can include heart rate. Do not assume a Strava privacy zone is preserved.
+GPS files are read in memory. Reimport after reloading. The server keeps encrypted API credentials and tokens for the signed-in user. It forwards Strava activity data on demand without saving tracks. Full Strava runs use reported distance, moving time and average heart rate if available. The replay and MP4 finish with pace, distance, time and average heart rate. Files and trimmed runs use recorded GPS samples and an average of available heart rate readings. Map requests disclose the approximate area and IP address to OpenFreeMap, EOX, AWS, swisstopo for the sample and MapTiler when connected. The video shows route locations and can include heart rate. Do not assume a Strava privacy zone is preserved.
 
-Distance follows GPS points, including straight connections across gaps. Elapsed time includes stops. The camera travels by distance. The preview shows overall figures. Exports show progress, elapsed time and altitude when available. Elevation gain uses a 2 m threshold to suppress noise. Terrain is exaggerated. Missing height or timestamp data may leave some metrics blank.
+Distance follows GPS points, including straight connections across gaps. Elapsed time includes stops. The camera travels by distance. The preview shows overall figures. Exports show progress, elapsed time and altitude when available. Elevation gain uses a 2 m threshold to suppress noise. Terrain follows a sampled elevation grid. Missing height or timestamp data may leave some metrics blank.
 
 ## Connected deployment
 
@@ -69,4 +75,4 @@ The app uses WebGL 2, WebCodecs or MediaRecorder. Recent Safari or Chrome is rec
 
 ## Credits
 
-Detailed satellite imagery and logo © [MapTiler](https://www.maptiler.com/copyright/). Sample route coordinates adapted from [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under ODbL. Sample aerial photographs [© swisstopo](https://www.swisstopo.admin.ch/en/terms-of-use-free-geodata-and-geoservices). Imported route maps use [EOxCloudless](https://cloudless.eox.at/) by EOX IT Services GmbH, containing modified Copernicus Sentinel data 2016 under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Color adjusted and mapped onto elevation data. Elevation from [Mapzen Terrain Tiles and contributors](https://github.com/tilezen/joerd/blob/master/docs/attribution.md) via AWS, including EU-DEM, USGS and other regional sources. See public/licenses.txt for third party software and fonts.
+Building footprints via [OpenFreeMap](https://openfreemap.org/), © [OpenMapTiles](https://openmaptiles.org/) and © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). Detailed satellite imagery and logo © [MapTiler](https://www.maptiler.com/copyright/). Sample route coordinates adapted from [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under ODbL. Sample aerial photographs [© swisstopo](https://www.swisstopo.admin.ch/en/terms-of-use-free-geodata-and-geoservices). Imported route maps use [EOxCloudless](https://cloudless.eox.at/) by EOX IT Services GmbH, containing modified Copernicus Sentinel data 2016 under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Color adjusted and mapped onto elevation data. Elevation from [Mapzen Terrain Tiles and contributors](https://github.com/tilezen/joerd/blob/master/docs/attribution.md) via AWS, including EU-DEM, USGS and other regional sources. See public/licenses.txt for third party software and fonts.
