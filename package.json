@@ -1,0 +1,18 @@
+{
+  "name": "ahmedsy-run-replay",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild app.js --bundle --minify --target=safari16 --outfile=public/app.js --legal-comments=eof && node build.mjs && node check-build.mjs",
+    "test": "npm run build && node test.mjs && node garmin-test.mjs"
+  },
+  "dependencies": {
+    "@garmin/fitsdk": "21.225.0",
+    "fflate": "^0.8.2",
+    "three": "0.180.0",
+    "mediabunny": "1.66.8"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

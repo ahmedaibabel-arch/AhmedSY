@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-title" content="AhmedSY"><title>AhmedSY · 3D run replay</title>
+<meta name="theme-color" content="#0a171d"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="app.webmanifest"><link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png"><link rel="stylesheet" href="style.css"><script defer src="app.js"></script></head>
+<body>
+<canvas id="view" aria-label="3D route map. Drag to orbit and pinch to zoom."></canvas>
+<div class="shade"></div>
+<header><div class="brand"><svg viewBox="0 0 46 32" fill="currentColor" aria-hidden="true"><path d="M0 29 17 3h8L8 29zm13 0L30 3h5l11 26h-9L31 14 22 29z"/></svg>AhmedSY</div>
+<button data-icon="help" class="round" id="help" aria-label="Help and installation"></button><button id="import" data-icon="plus">Import run</button><button id="signin" class="primary" hidden>Sign in with Garmin</button></header>
+<aside>
+<button id="north" class="round" title="Reset map view" aria-label="Reset map view"><svg viewBox="0 0 32 36" width="32" height="36"><text x="16" y="10" fill="white" font-size="10" text-anchor="middle" font-weight="800">N</text><path fill="#dbff57" d="M16 13 9 30 16 26 23 30Z"/></svg></button>
+<div id="zoom"><button data-icon="plus" id="closer" aria-label="Zoom in"></button><button data-icon="minus" id="farther" aria-label="Zoom out"></button></div>
+<button id="cam" class="round" data-icon="camera" aria-label="Change camera" title="Change camera"></button>
+</aside>
+<footer>
+<section><div class="details"><div id="tag"><span data-icon="run"></span><span id="source">Sample run</span></div>
+<h1 id="title">St. Moritz Loop</h1>
+<div class="metrics"><div><small>Distance</small><strong id="distance"></strong></div><div><small id="timeLabel">Time</small><strong id="time"></strong></div><div><small>Avg pace</small><strong id="pace"></strong></div><div><small id="metricLabel">Elev. gain</small><strong id="gain"></strong></div></div>
+</div>
+<div class="actions"><button id="settings" class="round" data-icon="tune" aria-label="Replay settings" title="Replay settings"></button><button id="export" class="primary" data-icon="share">Export video</button></div></section>
+<div id="transport"><button class="round" data-icon="play" id="play" aria-label="Play replay"></button>
+<span id="clock">0:00</span><div class="track"><canvas id="profile"></canvas><input type="range" min="0" max="1000" value="0" id="seek" aria-label="Replay position"></div><span id="total">0:30</span><button id="speed">1×</button><button id="expand" data-icon="expand" aria-label="Full screen"></button></div>
+<div id="attribution"><a id="mtLogo" hidden href="https://www.maptiler.com/" target="_blank" rel="noopener"><img id="mtImage" src="maptiler.png" width="67" height="20" alt="MapTiler"></a><button id="credits">© swisstopo · Terrain © Mapzen</button></div>
+</footer>
+<div id="toast" role="status" hidden></div>
+<dialog id="sheet"><div id="box"></div></dialog>
+<input type="file" id="file" hidden>
+</body></html>
