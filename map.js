@@ -1,3 +1,4 @@
+import {woodland} from './trees.js'
 import {buildings,districts,streetTrail} from './buildings.js'
 import {overview,closeups,image,layer} from './photo.js'
 import * as T from 'three'
@@ -138,9 +139,11 @@ export function world(r,layers,renderer,key){
  scene.add(new T.Mesh(geo,mat))
  let blocks=null
  try{if(base)blocks=buildings(r,layers[4],height,scene,u)}catch{console.warn('Building layer unavailable')}
+ let forest=null
+ try{if(base)forest=woodland(r,layers[4],height,scene,u)}catch{console.warn('Vegetation unavailable')}
  let count=clamp(Math.ceil(Math.max(550*r.d/r.span,r.d/2)),900,13000)
  let path=Array.from({length:count+1},(_,i)=>{let p=r.at(i/count);return new T.Vector3(p.X,height(p.X,p.Z)+.22,p.Z)})
- const trail=blocks?.count?streetTrail(path,scene,r.d):null
+ const trail=blocks?.count||forest?.count?streetTrail(path,scene,r.d):null
  let vec=new T.Vector3(),target=new T.Vector3()
  // Average tangents across a moving window, unwrapping north and hairpins.
  const steps=clamp(Math.ceil(r.d/3),240,10000),headings=[]
@@ -163,7 +166,7 @@ export function world(r,layers,renderer,key){
   return mix(values[i],values[i+1],f*steps-i)
  }
 
- return {path,count,cam,height,hd,drone:0,relief:true,buildings:blocks?.count||0,partial:blocks?.partial,hasMap:!!base,hasDEM:!!dem,
+ return {path,count,cam,height,hd,drone:0,relief:true,trees:forest?.count||0,buildings:blocks?.count||0,hasRelief:!!(blocks?.count||forest?.count),partial:blocks?.partial,hasMap:!!base,hasDEM:!!dem,
   async prepare(f,mode,level){if(mode===3&&local&&f>.035&&f<.965)await local.update(r.at(f),level===0)},
   render(w,h,f,mode,zoom,yaw,pitch,anim,seconds,level,redraw){
    if(renderer.domElement.width!==w||renderer.domElement.height!==h)renderer.setSize(w,h,false)
@@ -238,6 +241,7 @@ export function world(r,layers,renderer,key){
    u.photo.value=local&&local.rect.z>1?ease((drone-.3)/.6):0
    const lift=mode===3&&this.relief?ease((drone-.48)/.37):0
    blocks?.update(target,lift)
+   forest?.update(target,lift)
    this.street=trail?ease((lift-.18)/.8):0
    trail?.update(w,h,f,distance,this.street)
    u.haze.value=mix(u.haze.value,Math.max(425,distance*1.95),lift)
@@ -248,7 +252,7 @@ export function world(r,layers,renderer,key){
    vec.copy(path[i]).project(cam)
    return [(vec.x+1)*w/2,(1-vec.y)*h/2,vec.z>1||vec.z< -1]
   },
-  dispose(){trail?.dispose();blocks?.dispose();local?.dispose();mat.dispose();geo.dispose();bg.dispose();if(bg!==fg)fg.dispose()}
+  dispose(){forest?.dispose();trail?.dispose();blocks?.dispose();local?.dispose();mat.dispose();geo.dispose();bg.dispose();if(bg!==fg)fg.dispose()}
  }
 }
 export function engine(){let renderer=new T.WebGLRenderer({antialias:true,alpha:false});renderer.setClearColor(0x93bdce);return renderer}

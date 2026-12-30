@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "esbuild app.js --bundle --minify --target=safari16 --outfile=public/app.js --legal-comments=eof && node build.mjs && node check-build.mjs",
-    "test": "npm run build && node test.mjs && node garmin-test.mjs && node buildings-test.mjs"
+    "test": "npm run build && node test.mjs && node garmin-test.mjs && node buildings-test.mjs && node earth-test.mjs"
   },
   "dependencies": {
     "@garmin/fitsdk": "21.225.0",

@@ -1,3 +1,4 @@
+import {earthKML} from './earth.js'
 import {image,photoURL} from './photo.js'
 import {decodeFit} from './fit.js'
 import {route,parse,sample,citySample,clamp,fromStrava} from './track.js'
@@ -10,7 +11,8 @@ document.querySelectorAll('[data-icon]').forEach(el=>el.insertAdjacentHTML('afte
 const screen=$('view'),sheet=$('sheet'),box=$('box'),lime='#dbff57'
 let mapKey="",mapReady=mapSettings("read").then(v=>{mapKey=v.key||""}).catch(()=>{}),fullHD=true,renderer,raw,r,model,t=0,playing=false,last,mode=0,units=0,trim=0,speed=0,aspect=0,zoom=1,yaw=0,pitch=0,busy=false,toastTimer,videoUrl,abort=false,version=0
 const levels=['Low','Mid','High']
-let altitude=0,relief=true
+let altitude=0,relief=true,earthUrl
+function releaseEarth(){if(earthUrl)URL.revokeObjectURL(earthUrl);earthUrl=null}
 try{relief=localStorage.getItem('ahmedsy-relief')!=='off'}catch{}
 try{const value=localStorage.getItem('ahmedsy-height');if(['0','1','2'].includes(value))altitude=Number(value)}catch{}
 const speeds=[1,1.5,2,.5],duration=()=>30/speeds[speed],unit=()=>units?1609.344:1000,mi=()=>units?'mi':'km'
@@ -21,7 +23,7 @@ function metrics(){
  $('title').textContent=raw.title;$('source').textContent=raw.demo?'Sample run':trim?'Trimmed run':raw.garmin?'Garmin Connect':raw.strava?'Powered by Strava':'Run'
  const active=!r.demo&&model.hd
  model.relief=relief
- const raised=mode===3&&relief&&model.buildings
+ const raised=mode===3&&relief&&model.hasRelief
  $('mtLogo').hidden=!active
  $('credits').textContent=[active?'© MapTiler':null,model.hasMap?(r.demo?'© swisstopo':active?'EOX':'EOxCloudless 2016'):null,model.hasDEM?(active?'© Mapzen':'Terrain © Mapzen'):null].filter(Boolean).join(' · ')||'Route only'
  if(raised)$('credits').textContent=(active?'© MapTiler · ':r.demo?'© swisstopo · ':'')+'OpenFreeMap · © OpenMapTiles · © OpenStreetMap'
@@ -40,7 +42,7 @@ function modal(title,html,lock=false){
 }
 sheet.oncancel=e=>{if(busy)e.preventDefault()}
 sheet.onclick=e=>{if(e.target===sheet&&!busy)sheet.close()}
-sheet.onclose=()=>{if($('tileKey'))$('tileKey').value='';if($('launchGarmin')||$('gkey'))signInStep('later');if($('gkey'))$('gkey').value='';if($('secret'))$('secret').value='';if(videoUrl){URL.revokeObjectURL(videoUrl);videoUrl=null;box.innerHTML=''}}
+sheet.onclose=()=>{releaseEarth();if($('tileKey'))$('tileKey').value='';if($('launchGarmin')||$('gkey'))signInStep('later');if($('gkey'))$('gkey').value='';if($('secret'))$('secret').value='';if(videoUrl){URL.revokeObjectURL(videoUrl);videoUrl=null;box.innerHTML=''}}
 const tick=()=>new Promise(ok=>requestAnimationFrame(ok))
 async function load(next,cut=0){
  if(busy)return
@@ -127,11 +129,11 @@ function hud(c,w,h,f,finish){
  c.fillStyle=lime;c.fillRect(margin,h-68*s,(w-2*margin)*f,5*s)
  c.fillStyle='white';c.font='600 '+16*s+'px Manrope'
  if(model.hd&&!r.demo){
-  if(!model.buildings||!relief||mode!==3)c.fillText('© MapTiler  ·  maptiler.com/copyright',margin,h-43*s,w-2*margin)
+  if(!model.hasRelief||!relief||mode!==3)c.fillText('© MapTiler  ·  maptiler.com/copyright',margin,h-43*s,w-2*margin)
   const logo=$('mtImage')
   if(logo.naturalWidth)c.drawImage(logo,w-margin-95*s,h-56*s,95*s,28*s)
  }
- if(mode===3&&model.buildings&&relief)c.fillText('OpenFreeMap · © OpenMapTiles · © OpenStreetMap contributors',margin,h-43*s,w-2*margin-(model.hd&&!r.demo?110*s:0))
+ if(mode===3&&model.hasRelief&&relief)c.fillText('OpenFreeMap · © OpenMapTiles · © OpenStreetMap contributors',margin,h-43*s,w-2*margin-(model.hd&&!r.demo?110*s:0))
  c.fillText((model.hd&&!r.demo?'© MapTiler · ':'')+(model.hasMap?(r.demo?'© swisstopo':'EOxCloudless · modified Sentinel data 2016 · CC BY 4.0'):'')+(model.hasDEM?'  Terrain © Mapzen':''),margin,h-22*s,w-2*margin-(model.hd&&!r.demo?110*s:0))
  c.restore()
 }
@@ -213,8 +215,8 @@ function importMenu(){
  $('garmin').onclick=()=>garminHome();$('sync').onclick=()=>stravaHome();$('pick').onclick=pick
  if($('sample'))$('sample').onclick=()=>{sheet.close();load(sample())}
 }
-$('help').onclick=()=>modal('Using AhmedSY','<h3>Keep it on your iPhone</h3><p>Open this page in Safari. Tap Share, then Add to Home Screen. Turn on Open as Web App if shown and tap Add.</p><h3>Replay a run</h3><p>Tap Play or scrub the elevation profile. Drag the map to rotate it and pinch to zoom. The compass resets the view. Choose Camera → Drone, then Low, Mid or High. Pinch to fine-tune the distance. The same framing is used for export. Connect MapTiler there for detailed satellite imagery and select 60 seconds for gentler turns.</p><h3>Save a clip</h3><p>Choose Export video. Keep the app open, then share the MP4 or save it to Photos.</p><small>Garmin uses the watch timer and reported distance. Strava uses moving time. Files and trimmed runs use GPS distance and elapsed time. The finish screen shows average heart rate when recorded. Separate segments are joined. The sample is an illustrative run.</small>')
-$('credits').onclick=()=>modal('Map data','<p>3D footprints via <a href="https://openfreemap.org/" target="_blank">OpenFreeMap</a>, © <a href="https://openmaptiles.org/" target="_blank">OpenMapTiles</a> and © <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap contributors</a>. Heights may be estimated. Roof shapes and walls are modeled. Roof imagery comes from the aerial layer.</p><p>Optional satellite imagery © <a href="https://www.maptiler.com/copyright/" target="_blank">MapTiler</a>. Map requests reveal the surrounding area. Detail varies by location. The sample route follows <a href="https://www.openstreetmap.org/copyright" target="_blank">© OpenStreetMap contributors</a> paths under the ODbL.</p><p>Sample aerial photography © <a href="https://www.swisstopo.admin.ch/" target="_blank">swisstopo</a>.</p><p><a href="https://cloudless.eox.at/" target="_blank">EOxCloudless</a> by EOX IT Services GmbH contains modified Copernicus Sentinel data 2016, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank">CC BY 4.0</a>. Imagery is color adjusted and draped over terrain.</p><p>Elevation from Mapzen <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank">Terrain Tiles and contributors</a>, including EU-DEM and USGS. Terrain follows the elevation grid.</p><a href="licenses.txt" target="_blank">Software licenses</a>')
+$('help').onclick=()=>modal('Using AhmedSY','<h3>Keep it on your iPhone</h3><p>Open this page in Safari. Tap Share, then Add to Home Screen. Turn on Open as Web App if shown and tap Add.</p><h3>Replay a run</h3><p>Tap Play or scrub the elevation profile. Drag the map to rotate it and pinch to zoom. The compass resets the view. Choose Camera → Drone, then Low, Mid or High. Pinch to fine-tune the distance. The same framing is used for export. Connect MapTiler there for detailed satellite imagery and select 60 seconds for gentler turns.</p><h3>Save a clip</h3><p>Choose Export → Video. For a route in Google Earth, choose Export → Google Earth. Keep the app open, then share the MP4 or save it to Photos.</p><small>Garmin uses the watch timer and reported distance. Strava uses moving time. Files and trimmed runs use GPS distance and elapsed time. The finish screen shows average heart rate when recorded. Separate segments are joined. The sample is an illustrative run.</small>')
+$('credits').onclick=()=>modal('Map data','<p>Footprints and vegetation zones via <a href="https://openfreemap.org/" target="_blank">OpenFreeMap</a>, © <a href="https://openmaptiles.org/" target="_blank">OpenMapTiles</a> and © <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap contributors</a>. Heights may be estimated. Walls, roofs and trees are modeled. Tree positions are estimated within mapped woodland and green spaces. Roof imagery comes from the aerial layer.</p><p>Optional satellite imagery © <a href="https://www.maptiler.com/copyright/" target="_blank">MapTiler</a>. Map requests reveal the surrounding area. Detail varies by location. The sample route follows <a href="https://www.openstreetmap.org/copyright" target="_blank">© OpenStreetMap contributors</a> paths under the ODbL.</p><p>Sample aerial photography © <a href="https://www.swisstopo.admin.ch/" target="_blank">swisstopo</a>.</p><p><a href="https://cloudless.eox.at/" target="_blank">EOxCloudless</a> by EOX IT Services GmbH contains modified Copernicus Sentinel data 2016, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank">CC BY 4.0</a>. Imagery is color adjusted and draped over terrain.</p><p>Elevation from Mapzen <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank">Terrain Tiles and contributors</a>, including EU-DEM and USGS. Terrain follows the elevation grid.</p><a href="licenses.txt" target="_blank">Software licenses</a>')
 function group(title,id,labels,sel){
  return '<div><label>'+title+'</label><div class="group" id="'+id+'">'+labels.map((v,i)=>'<button class="'+(sel===i?'chosen':'')+'" aria-pressed="'+(i===sel)+'">'+v+'</button>').join('')+'</div></div>'
 }
@@ -262,18 +264,19 @@ $('cam').onclick=async()=>{
  if(!model||busy)return
  await mapReady
  const explain=['Follow your progress from above.','Circle the whole route.','See the route from straight above.','Pinch to fly closer. The camera rises over hills.']
- modal('Camera',group('View','modes',cameras,mode)+group('Drone height','altitude',levels,altitude)+group('Buildings','relief',['3D relief','Flat'],relief?0:1)+'<p id="description"></p><small id="coverage"></small><button id="mapSetup"></button><button id="watch" class="primary">Play from start</button>'+(raw.demo?'<button class="quiet" id="switchSample">'+(raw.demo==='city'?'Try St. Moritz loop':'Try Zürich city run')+'</button>':''))
+ modal('Camera',group('View','modes',cameras,mode)+group('Drone height','altitude',levels,altitude)+group('Buildings & trees','relief',['3D relief','Flat'],relief?0:1)+'<p id="description"></p><small id="coverage"></small><button id="mapSetup"></button><button id="watch" class="primary">Play from start</button>'+(raw.demo?'<button class="quiet" id="switchSample">'+(raw.demo==='city'?'Try St. Moritz loop':'Try Zürich city run')+'</button>':''))
  $('coverage').textContent=raw.demo?'Swiss aerial photography on this sample. '+(mapKey?'MapTiler is connected for your runs.':'Connect MapTiler for detailed imagery on your own runs.'):model.hd?'MapTiler satellite and aerial photography. Detail varies by location.':(mapKey?'MapTiler unavailable. ':'')+(model.hasMap?'Standard satellite imagery can look soft at close range.':'Satellite imagery unavailable. Showing terrain.')
  $('mapSetup').textContent=mapKey?'Manage MapTiler':'Connect MapTiler'
  $('mapSetup').onclick=mapSetup
  const update=()=>{
   $('altitude').parentElement.hidden=mode!==3
   $('relief').parentElement.hidden=mode!==3
-  if(!model.buildings){
+  if(!model.hasRelief){
    $('relief').firstElementChild.disabled=true
    Array.from($('relief').children).forEach((b,i)=>{b.classList.toggle('chosen',i===1);b.setAttribute('aria-pressed',i===1)})
   }
-  $('description').textContent=mode===3?(!model.buildings?'No building data available. Showing terrain only.':relief?model.buildings.toLocaleString()+' mapped building shapes. Walls are modeled and heights may be estimated.'+(model.partial?' Partial coverage.':''):explain[mode]):explain[mode]
+  const features=[model.buildings?model.buildings.toLocaleString()+' building shapes':'',model.trees?model.trees.toLocaleString()+' trees':''].filter(Boolean)
+  $('description').textContent=mode===3?(!model.hasRelief?'No local 3D data. Showing terrain only.':relief?features.join(' · ')+'. Heights and tree locations are approximate.'+(model.partial?' Partial coverage.':''):explain[mode]):explain[mode]
   metrics();draw()
  }
  bind('relief',i=>{relief=i===0;try{localStorage.setItem('ahmedsy-relief',relief?'on':'off')}catch{}update()})
@@ -306,8 +309,28 @@ $('settings').onclick=()=>{
 $('export').onclick=()=>{
  if(!model||busy)return
  const menu=()=>{let [w,h]=dims();$('info').textContent=w+' × '+h+'  ·  '+duration()+' seconds  ·  '+cameras[mode]+(mode===3?' · '+levels[altitude]:'')}
- modal('Export video',group('Format','format',['Story 9:16','Wide 16:9','Square 1:1'],aspect)+group('Length','length',['15 s','20 s','30 s','60 s'],[2,1,0,3].indexOf(speed))+group('Resolution','resolution',['Full HD','HD'],fullHD?0:1)+'<small id="info"></small><p>Your clip includes the visible route and stats. Check the start and finish before sharing.</p><button id="create" class="primary">Create video</button>')
+ modal('Export',group('Save as','outputType',['Video','Google Earth'],0)+group('Format','format',['Story 9:16','Wide 16:9','Square 1:1'],aspect)+group('Length','length',['15 s','20 s','30 s','60 s'],[2,1,0,3].indexOf(speed))+group('Resolution','resolution',['Full HD','HD'],fullHD?0:1)+'<small id="info"></small><p>Your clip includes the visible route and stats. Check the start and finish before sharing.</p><button id="create" class="primary">Create video</button>')
+ bind('outputType',i=>{if(i)earthMenu()})
  bind('resolution',i=>{fullHD=!i;menu()});bind('format',i=>{aspect=i;menu()});bind('length',i=>{speed=[2,1,0,3][i];metrics();menu();draw()});menu();$('create').onclick=encode
+}
+function earthMenu(){
+ let tour=false,level=altitude
+ modal('Export',group('Save as','outputType',['Video','Google Earth'],1)+group('Google Earth file','earthType',['iPhone route','Desktop tour'],0)+group('Camera height','flightLevel',levels,level)+'<p id="earthSteps"></p><small id="earthPrivacy">The file contains your visible GPS route, including the start and finish. Trim first if needed. No heart rate or sign-in data is included.</small><a id="downloadEarth" class="btn primary">Save KML</a><button id="shareEarth" hidden>Share file</button><small id="earthNote">Open in Google Earth to see real buildings and trees where Google has 3D coverage. The file contains no video or imagery.</small>')
+ function renderFile(){
+  releaseEarth()
+  const file=new File([earthKML(r,{tour,level})],tour?'AhmedSY-Tour.kml':'AhmedSY-Route.kml',{type:'application/vnd.google-earth.kml+xml'})
+  earthUrl=URL.createObjectURL(file)
+  const link=$('downloadEarth')
+  link.href=earthUrl;link.download=file.name;link.textContent=tour?'Save tour · KML':'Save route · KML'
+  $('earthSteps').textContent=tour?'On a computer, open the file in Google Earth Pro. Enable 3D Buildings and double-click “Fly the run” for a one-minute follow shot.':'Save to Files. In Google Earth, tap Local → New → Local KML editor → Open KML/Z from device. Select the file and tap 3D to explore.'
+  const share=$('shareEarth')
+  share.hidden=!navigator.canShare?.({files:[file]})
+  share.onclick=async()=>{try{await navigator.share({files:[file]})}catch(e){if(e.name!=='AbortError')$('earthNote').textContent='Sharing is unavailable here. Save the file and open it in Google Earth.'}}
+ }
+ bind('outputType',i=>{if(!i){releaseEarth();$('export').onclick()}})
+ bind('flightLevel',i=>{level=i;renderFile()})
+ bind('earthType',i=>{tour=i===1;renderFile()})
+ renderFile()
 }
 const dims=()=>fullHD?[[1080,1920],[1920,1080],[1440,1440]][aspect]:[[720,1280],[1280,720],[960,960]][aspect]
 const fps=30

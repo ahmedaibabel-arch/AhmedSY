@@ -23,13 +23,24 @@ Open the hosted app in Safari with the owner account. From Share, select Add to 
 1. For Garmin, follow the setup below, then tap **My runs**. For Strava, select **Connect Strava** or **Import run → My Strava runs**. When Garmin is linked, use **My runs → Strava or file → My Strava runs**. For manual import, on the Strava website, open an activity, choose the three-dot menu, then Export GPX. Save the file to Files. A TCX file with GPS positions also works.
 2. Choose a GPS run. Tap Play, drag to orbit, pinch to zoom, or tap the camera for a different view. Tapping the compass resets framing.
 3. In settings, edit the title, units or trim distance. Review the visible route. Start and finish trimming does not mask other visits to those locations.
-4. Tap Export video and choose a shape, length and resolution. Full HD is the default. Choose HD if the device struggles to render. Stay in the app. In the share sheet choose Save Video or download the file.
+4. Tap **Export → Video** and choose a shape, length and resolution. Full HD is the default. Choose HD if the device struggles to render. Stay in the app. In the share sheet choose Save Video or download the file.
+
+## Google Earth
+
+Choose **Export → Google Earth**. Trim first if you want to hide the start and finish. The KML file contains the visible GPS route and viewing directions. It leaves out health data, timestamps and account details. No Google API key or billing setup is needed.
+
+- **iPhone route**. Save the KML to Files. In Google Earth, choose **Local → New → Local KML editor → Open KML/Z from device**. Open the file and tap **3D** to explore.
+- **Desktop tour**. Choose a camera height and save the tour. Open it in Google Earth Pro, enable **3D Buildings** and double-click **Fly the run**. The camera descends, follows the run for one minute and pulls back.
+
+Google Earth loads its own imagery. [Photorealistic 3D coverage](https://developers.google.com/maps/documentation/javascript/3d/coverage) varies by location. AhmedSY videos use the app’s own renderer.
 
 ## Drone camera
 
 Open the camera menu and choose **Drone → Low, Mid or High → Play from start**. Low is the default and follows roughly 55 m above the route marker on flat terrain with detailed imagery. The camera lifts over hills. The app remembers your height on this device. Pinch to fine-tune the framing. The selected height also applies to exported clips. Low requests finer tiles and can use more of your map allowance. The camera descends behind the moving route marker, follows the direction of travel and pulls out for the finish. Select **60 s** for gentler turns. The compass resets the camera.
 
-### 3D buildings
+### 3D buildings and trees
+
+**3D relief** places trees in mapped woods and selected green spaces near the route. The app reuses the building map tiles and avoids roads, buildings, water and the route where possible. Individual trees are modeled. Their positions, shapes and heights are estimates. Try the St. Moritz loop for woodland.
 
 Choose **Camera → Drone → Low → 3D relief**. When the camera descends, mapped footprints rise from the terrain. Aerial imagery covers the roofs. The app renders walls, window details and some pitched roofs, and keeps the route line behind buildings. Choose **Flat** to compare. The same choice applies to video export. On the sample screen, tap **Try Zürich city run** to see the effect in a dense neighborhood.
 
@@ -75,4 +86,4 @@ The app uses WebGL 2, WebCodecs or MediaRecorder. Recent Safari or Chrome is rec
 
 ## Credits
 
-Building footprints via [OpenFreeMap](https://openfreemap.org/), © [OpenMapTiles](https://openmaptiles.org/) and © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). Detailed satellite imagery and logo © [MapTiler](https://www.maptiler.com/copyright/). Sample route coordinates adapted from [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under ODbL. Sample aerial photographs [© swisstopo](https://www.swisstopo.admin.ch/en/terms-of-use-free-geodata-and-geoservices). Imported route maps use [EOxCloudless](https://cloudless.eox.at/) by EOX IT Services GmbH, containing modified Copernicus Sentinel data 2016 under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Color adjusted and mapped onto elevation data. Elevation from [Mapzen Terrain Tiles and contributors](https://github.com/tilezen/joerd/blob/master/docs/attribution.md) via AWS, including EU-DEM, USGS and other regional sources. See public/licenses.txt for third party software and fonts.
+Woodland, park and building data via [OpenFreeMap](https://openfreemap.org/), © [OpenMapTiles](https://openmaptiles.org/) and © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). Detailed satellite imagery and logo © [MapTiler](https://www.maptiler.com/copyright/). Sample route coordinates adapted from [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under ODbL. Sample aerial photographs [© swisstopo](https://www.swisstopo.admin.ch/en/terms-of-use-free-geodata-and-geoservices). Imported route maps use [EOxCloudless](https://cloudless.eox.at/) by EOX IT Services GmbH, containing modified Copernicus Sentinel data 2016 under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Color adjusted and mapped onto elevation data. Elevation from [Mapzen Terrain Tiles and contributors](https://github.com/tilezen/joerd/blob/master/docs/attribution.md) via AWS, including EU-DEM, USGS and other regional sources. See public/licenses.txt for third party software and fonts.

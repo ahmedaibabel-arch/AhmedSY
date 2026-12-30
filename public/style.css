@@ -133,3 +133,8 @@ button:disabled{opacity:.6;cursor:default}
 #box:has(#relief){gap:12px;padding:21px}
 #box:has(#relief) #description{font-size:.9rem}
 @media(max-height:740px){#box:has(#relief){gap:9px;padding:16px}#box:has(#relief) button{height:40px}#box:has(#relief) .group{margin-top:4px}}
+#box:has(#outputType){gap:13px;padding:22px}
+#box:has(#outputType) p{font-size:.94rem}
+#box:has(#outputType) small{line-height:1.45}
+#box #downloadEarth{width:100%}
+@media(max-height:740px){#box:has(#outputType){gap:10px;padding:18px}#box:has(#outputType) button{height:40px}}
